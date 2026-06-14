@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050508;
+  --foreground: #f0f0f0;
+  --neon-pink: #ff006e;
+  --neon-blue: #00f5ff;
+  --neon-purple: #8338ec;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes glow-pink {
+  0%, 100% { text-shadow: 0 0 5px #ff006e, 0 0 10px #ff006e, 0 0 15px #ff006e; }
+  50% { text-shadow: 0 0 10px #ff006e, 0 0 20px #ff006e, 0 0 30px #ff006e; }
+}
+
+@keyframes glow-blue {
+  0%, 100% { box-shadow: 0 0 5px #00f5ff, 0 0 10px #00f5ff; }
+  50% { box-shadow: 0 0 10px #00f5ff, 0 0 20px #00f5ff, 0 0 30px #00f5ff; }
+}
+
+.animate-glow-pink {
+  animation: glow-pink 2s ease-in-out infinite alternate;
+}
+
+.animate-glow-blue {
+  animation: glow-blue 2s ease-in-out infinite alternate;
+}
+
+.neon-button {
+  background: linear-gradient(135deg, #ff006e20, #8338ec20);
+  border: 1px solid #ff006e40;
+  transition: all 0.3s ease;
+}
+
+.neon-button:hover {
+  background: linear-gradient(135deg, #ff006e40, #8338ec40);
+  border-color: #ff006e;
+  box-shadow: 0 0 20px #ff006e60;
+}
+

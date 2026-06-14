@@ -1,0 +1,188 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CLIENT
+  CREATOR
+  ADMIN
+}
+
+enum ContentType {
+  VIDEO
+  PHOTO
+  PACK
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  role      UserRole @default(CLIENT)
+  isVerified Boolean @default(false)
+  kycStatus String  @default("PENDING")
+  isPremium Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile   Profile?
+  contents  Content[]
+  purchases Purchase[]
+  sales     Sale[]
+  liveStreams LiveStream[]
+  tipMenus  TipMenu[]
+  donationGoals DonationGoal[]
+  sentTips  Tip[]     @relation("TipSenderId")
+  receivedTips Tip[]  @relation("TipReceiverId")
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String?
+  bio         String?
+  avatarUrl   String?
+  coverUrl    String?
+  gender      String?
+  age         Int?
+  location    String?
+  website     String?
+  isOnline    Boolean  @default(false)
+  lastOnline  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Content {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  contentType ContentType
+  price       Decimal     @db.Decimal(10, 2)
+  isFree      Boolean     @default(false)
+  fileUrl     String
+  thumbnailUrl String?
+  isPublished Boolean     @default(false)
+  creatorId   String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  creator     User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  purchases   Purchase[]
+  sales       Sale[]
+}
+
+model LiveStream {
+  id          String      @id @default(cuid())
+  title       String
+  streamerId  String
+  isActive    Boolean     @default(true)
+  isHD        Boolean     @default(false)
+  isPremium   Boolean     @default(false)
+  category    String?
+  viewers     Int         @default(0)
+  thumbnailUrl String?
+  startedAt   DateTime    @default(now())
+  endedAt     DateTime?
+
+  streamer    User        @relation(fields: [streamerId], references: [id], onDelete: Cascade)
+  tips        Tip[]
+  donationGoals DonationGoal[]
+}
+
+model TipMenu {
+  id          String      @id @default(cuid())
+  creatorId   String
+  name        String
+  description String?
+  amount      Decimal     @db.Decimal(10, 2)
+  imageUrl    String?
+  isActive    Boolean     @default(true)
+  orderIndex  Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  creator     User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  tips        Tip[]
+}
+
+model DonationGoal {
+  id          String      @id @default(cuid())
+  streamId    String?
+  creatorId   String
+  title       String
+  description String?
+  targetAmount Decimal     @db.Decimal(10, 2)
+  currentAmount Decimal    @default(0) @db.Decimal(10, 2)
+  isActive    Boolean     @default(true)
+  endsAt      DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  stream      LiveStream? @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  creator     User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  tips        Tip[]
+}
+
+model Tip {
+  id          String      @id @default(cuid())
+  senderId    String
+  receiverId  String
+  streamId    String?
+  menuItemId  String?
+  goalId      String?
+  amount      Decimal     @db.Decimal(10, 2)
+  message     String?
+  createdAt   DateTime    @default(now())
+
+  sender      User        @relation(fields: [senderId], references: [id], onDelete: Cascade, map: "TipSenderId")
+  receiver    User        @relation(fields: [receiverId], references: [id], onDelete: Cascade, map: "TipReceiverId")
+  stream      LiveStream? @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  menuItem    TipMenu?    @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  goal        DonationGoal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
+}
+
+model Purchase {
+  id        String        @id @default(cuid())
+  userId    String
+  contentId String
+  price     Decimal       @db.Decimal(10, 2)
+  paymentId String?
+  status    PaymentStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   Content       @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  sale      Sale?
+}
+
+model Sale {
+  id         String        @id @default(cuid())
+  creatorId  String
+  contentId  String
+  purchaseId String        @unique
+  amount     Decimal       @db.Decimal(10, 2)
+  commission Decimal       @db.Decimal(10, 2)
+  netAmount  Decimal       @db.Decimal(10, 2)
+  status     PaymentStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  creator    User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  content    Content       @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  purchase   Purchase      @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+}
