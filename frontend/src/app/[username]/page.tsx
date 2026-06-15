@@ -1,246 +1,135 @@
-export default function ProfilePage({ params }: { params: { username: string } }) {
-  // Mock data for demo
-  const profile = {
-    username: params.username,
-    displayName: "Lexie's Univers",
-    bio: "Coucou, moi c'est Lexie 19 ans et un bon 95C ;) Si tu aimes les goths et les rousses je suis parfaite pour toi ~ N'hésites pas à m'envoyer un mp pour connaître mes dispos pour plus de prestations.",
-    avatarUrl: "https://picsum.photos/200/200",
-    coverUrl: "https://picsum.photos/1200/400",
-    gender: "Femme",
-    age: 19,
-    isPremium: true,
-    posts: 44,
-    isOnline: true
-  };
+'use client';
 
-  const contents = [
-    { id: 1, thumbnail: "https://picsum.photos/300/300?random=1", isFree: false, price: 4.99, isPurchased: false },
-    { id: 2, thumbnail: "https://picsum.photos/300/300?random=2", isFree: true, price: 0, isPurchased: true },
-    { id: 3, thumbnail: "https://picsum.photos/300/300?random=3", isFree: false, price: 7.99, isPurchased: true },
-    { id: 4, thumbnail: "https://picsum.photos/300/300?random=4", isFree: true, price: 0, isPurchased: true },
-    { id: 5, thumbnail: "https://picsum.photos/300/300?random=5", isFree: false, price: 5.99, isPurchased: false },
-    { id: 6, thumbnail: "https://picsum.photos/300/300?random=6", isFree: true, price: 0, isPurchased: true }
-  ];
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { SiteShell } from "@/components/site-shell";
+import { StoryRail } from "@/components/story-rail";
+import { useDemoApp } from "@/hooks/use-demo-app";
 
-  // Mock authentication state
-  const isAuthenticated = false;
-  const userPurchasedContentIds = [3];
+const contentCards = Array.from({ length: 6 }, (_, index) => ({
+  id: index + 1,
+  image: `https://picsum.photos/seed/plsr-content-${index + 1}/500/500`,
+}));
+
+export default function ProfilePage() {
+  const params = useParams<{ username: string }>();
+  const { liveStreams, stories, users } = useDemoApp();
+  const profile =
+    users.find(
+      (user) => user.username.toLowerCase() === params.username.toLowerCase(),
+    ) ?? null;
+
+  if (!profile) {
+    return (
+      <SiteShell contentClassName="py-16">
+        <div className="mx-auto max-w-3xl px-4 text-center">
+          <div className="rounded-[2rem] border border-white/10 bg-white/5 p-10">
+            <h1 className="text-3xl font-bold">Profil introuvable</h1>
+            <p className="mt-3 text-white/65">
+              Ce pseudo n&apos;existe pas encore sur la plateforme.
+            </p>
+            <Link
+              href="/explore"
+              className="mt-6 inline-flex rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-6 py-3 font-semibold"
+            >
+              Retour a l&apos;explore
+            </Link>
+          </div>
+        </div>
+      </SiteShell>
+    );
+  }
+
+  const activeStories = stories.filter((story) => story.userId === profile.id);
+  const activeLive =
+    liveStreams.find((stream) => stream.streamerId === profile.id) ?? null;
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-md bg-[#050508]/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] animate-glow-blue"></div>
-              <span className="text-xl font-bold animate-glow-pink">PLSR</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="/live" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-1">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                🔍 Découvrir
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                👑 Top créateurs
-              </a>
-              <a href="/connexion" className="neon-button px-4 py-2 rounded-full text-sm font-medium text-white">
-                Connexion
-              </a>
-              <a href="/inscription" className="bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-4 py-2 rounded-full text-sm font-medium text-white shadow-lg shadow-[#ff006e]/30">
-                S'inscrire
-              </a>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <SiteShell>
+      <div className="relative h-64 sm:h-80">
+        <img
+          src={profile.coverUrl}
+          alt={profile.displayName}
+          className="h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#050508] to-transparent" />
+      </div>
 
-      <main className="flex-1">
-        {/* Cover Image */}
-        <div className="relative h-64 md:h-80">
-          <img 
-            src={profile.coverUrl} 
-            alt="Cover" 
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#050508] to-transparent"></div>
-        </div>
+      <div className="mx-auto -mt-20 max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.3fr]">
+          <aside className="rounded-[2rem] border border-white/10 bg-[#0b0b10]/95 p-8 backdrop-blur">
+            <img
+              src={profile.avatarUrl}
+              alt={profile.displayName}
+              className="h-28 w-28 rounded-3xl border-4 border-[#ff006e] object-cover"
+            />
+            <div className="mt-5 flex items-center gap-3">
+              <h1 className="text-3xl font-bold">{profile.displayName}</h1>
+              {profile.isPremium && (
+                <span className="rounded-full bg-gradient-to-r from-[#ff006e] to-[#ffbe0b] px-3 py-1 text-xs font-semibold">
+                  Premium
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-white/50">
+              @{profile.username} · {profile.category} · {profile.age} ans
+            </p>
+            <p className="mt-5 text-white/75">{profile.bio}</p>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10">
-          <div className="flex flex-col lg:flex-row gap-8">
-            {/* Left Side - Profile Info */}
-            <div className="lg:w-1/3">
-              {/* Avatar & Basic Info */}
-              <div className="mb-6">
-                <div className="relative">
-                  <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-[#ff006e] shadow-lg shadow-[#ff006e]/30">
-                    <img 
-                      src={profile.avatarUrl} 
-                      alt={profile.displayName}
-                      className="w-full h-full object-cover"
+            <div className="mt-6 grid gap-3">
+              {activeLive ? (
+                <Link
+                  href={`/live/${activeLive.id}`}
+                  className="rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-5 py-3 text-center font-semibold"
+                >
+                  Voir le live en cours
+                </Link>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/60">
+                  Aucun live en cours
+                </div>
+              )}
+              <button
+                type="button"
+                className="neon-button rounded-full px-5 py-3 text-sm font-medium"
+              >
+                Envoyer un message
+              </button>
+            </div>
+          </aside>
+
+          <section className="space-y-8">
+            <StoryRail
+              title={`Stories de ${profile.displayName}`}
+              emptyLabel="Aucune story active pour ce profil."
+              stories={activeStories}
+            />
+
+            <div className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold">Galerie</h2>
+                <span className="text-sm text-white/50">
+                  Profil public demonstration
+                </span>
+              </div>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {contentCards.map((item) => (
+                  <div
+                    key={item.id}
+                    className="overflow-hidden rounded-3xl border border-white/10 bg-black/20"
+                  >
+                    <img
+                      src={item.image}
+                      alt={`Contenu ${item.id}`}
+                      className="aspect-square w-full object-cover"
                     />
                   </div>
-                  {profile.isOnline && (
-                    <div className="absolute bottom-2 right-2 w-4 h-4 bg-green-500 rounded-full border-2 border-[#050508]"></div>
-                  )}
-                </div>
-              </div>
-
-              {/* Username & Premium Badge */}
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-2xl font-bold">{profile.displayName}</h1>
-                {profile.isPremium && (
-                  <span className="px-3 py-1 bg-gradient-to-r from-[#ff006e] to-[#8338ec] rounded-full text-xs font-semibold flex items-center gap-1">
-                    👑 PREMIUM
-                  </span>
-                )}
-              </div>
-
-              {/* Age & Gender */}
-              <p className="text-white/60 text-sm mb-4">
-                {profile.gender} · {profile.age} ans
-              </p>
-
-              {/* Bio */}
-              <p className="text-white/80 mb-6 leading-relaxed">
-                {profile.bio}
-              </p>
-
-              {/* Quick Actions */}
-                  <div className="flex gap-3 mb-8">
-                    <button className="neon-button flex-1 py-2 rounded-full text-sm font-medium flex items-center justify-center gap-2">
-                      🖼️ Photo personnalisée
-                    </button>
-                    <button className="neon-button flex-1 py-2 rounded-full text-sm font-medium flex items-center justify-center gap-2">
-                      🎬 Vidéo personnalisée
-                    </button>
-                  </div>
-
-                  {/* Stats Card */}
-                  <div className="bg-white/5 border border-white/10 rounded-2xl p-4 mb-6">
-                    <div className="grid grid-cols-1 gap-3">
-                      <div className="bg-white/5 rounded-xl p-3 text-center">
-                        <div className="text-xl font-bold">{profile.posts}</div>
-                        <div className="text-xs text-white/50">Publications</div>
-                      </div>
-                    </div>
-                  </div>
-            </div>
-
-            {/* Right Side - Content */}
-            <div className="lg:w-2/3">
-              {/* Messaging Section */}
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-5 mb-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#ff006e]/20 flex items-center justify-center">
-                      💬
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Messagerie privée</h3>
-                      <p className="text-xs text-white/50">Ouverte à tous, gratuit</p>
-                    </div>
-                  </div>
-                  <button className="bg-gradient-to-r from-[#ff006e] to-[#ff4d8d] px-5 py-2 rounded-full text-sm font-semibold flex items-center gap-2">
-                    💬 Envoyer un message
-                  </button>
-                </div>
-              </div>
-
-              {/* Subscription Section */}
-              <div className="bg-white/5 border border-[#ff006e]/30 rounded-2xl p-5 mb-6 shadow-lg shadow-[#ff006e]/10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#ff006e]/20 flex items-center justify-center">
-                      💝
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Abonnement tout-accès</h3>
-                      <p className="text-xs text-white/50">Débloque tout le contenu de {profile.displayName} pendant 30 jours.</p>
-                    </div>
-                  </div>
-                  <button className="bg-gradient-to-r from-[#ff006e] to-[#ff4d8d] px-5 py-2 rounded-full text-sm font-semibold">
-                    S'abonner - 14,00 €
-                  </button>
-                </div>
-              </div>
-
-              {/* Gifts Received */}
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-5 mb-8">
-                <div className="flex items-center gap-2 mb-3">
-                  <span>🎁</span>
-                  <h3 className="font-semibold">CADEAUX REÇUS</h3>
-                </div>
-                <div className="flex gap-2">
-                  <span className="text-2xl">🌹</span>
-                </div>
-              </div>
-
-              {/* Content Grid */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[#ff006e]">⭐</span>
-                    <h3 className="text-xl font-bold">Contenu</h3>
-                  </div>
-                  <span className="text-white/50 text-sm">{profile.posts} publications</span>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {contents.map((content) => {
-                    const hasAccess = content.isFree || (isAuthenticated && userPurchasedContentIds.includes(content.id));
-                    
-                    return (
-                      <div key={content.id} className="relative aspect-square rounded-2xl overflow-hidden group">
-                        <img 
-                          src={content.thumbnail} 
-                          alt="Content"
-                          className={`w-full h-full object-cover transition-transform group-hover:scale-105 ${!hasAccess ? 'blur-xl' : ''}`}
-                        />
-                        
-                        {!hasAccess ? (
-                          <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2">
-                            <span className="text-2xl">🔒</span>
-                            <span className="text-sm font-semibold">{content.price.toFixed(2)} €</span>
-                            <button className="px-4 py-1.5 bg-gradient-to-r from-[#ff006e] to-[#8338ec] rounded-full text-xs font-semibold hover:scale-105 transition-transform">
-                              Acheter
-                            </button>
-                          </div>
-                        ) : !content.isFree ? (
-                          <div className="absolute top-2 right-2 px-2 py-1 bg-green-500/80 rounded-full text-xs font-semibold">
-                            ✅ Acheté
-                          </div>
-                        ) : (
-                          <div className="absolute top-2 right-2 px-2 py-1 bg-blue-500/80 rounded-full text-xs font-semibold">
-                            🆓 Gratuit
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                ))}
               </div>
             </div>
-          </div>
+          </section>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec]"></div>
-              <span className="font-bold">PLSR</span>
-            </div>
-            <div className="text-white/50 text-sm">
-              Palais Du plaisir
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </SiteShell>
   );
 }

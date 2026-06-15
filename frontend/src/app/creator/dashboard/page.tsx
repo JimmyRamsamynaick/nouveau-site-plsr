@@ -1,589 +1,304 @@
 'use client';
 
-import { useState } from 'react';
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { SiteShell } from "@/components/site-shell";
+import { StoryRail } from "@/components/story-rail";
+import { useDemoApp } from "@/hooks/use-demo-app";
 
 export default function CreatorDashboard() {
-  const [contentType, setContentType] = useState<'PHOTO' | 'VIDEO' | 'PACK'>('PHOTO');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [isFree, setIsFree] = useState(false);
-  const [thumbnail, setThumbnail] = useState<File | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [activeTab, setActiveTab] = useState<'content' | 'tip-menu' | 'goals'>('content');
+  const { currentUser, liveStreams, stories, launchLive, endLive, postStory } =
+    useDemoApp();
+  const [liveForm, setLiveForm] = useState({
+    title: "",
+    category: "",
+    thumbnailUrl: "",
+    isHD: true,
+    isPremium: false,
+  });
+  const [storyForm, setStoryForm] = useState({
+    caption: "",
+    imageUrl: "",
+  });
+  const [feedback, setFeedback] = useState("");
+  const activeStream = useMemo(
+    () =>
+      liveStreams.find(
+        (stream) => stream.streamerId === currentUser?.id && stream.isActive,
+      ) ?? null,
+    [currentUser?.id, liveStreams],
+  );
 
-  // Tip Menu State
-  const [tipMenuItems, setTipMenuItems] = useState([
-    { id: 1, name: "Sourire 😊", description: "Je vous ferai un beau sourire", price: 5, isActive: true },
-    { id: 2, name: "Bisou 💋", description: "Un bisou sensuel pour vous", price: 10, isActive: true },
-    { id: 3, name: "Danse 💃", description: "Je danse pour vous pendant 1 minute", price: 20, isActive: true }
-  ]);
-  const [showAddTipModal, setShowAddTipModal] = useState(false);
-  const [newTipName, setNewTipName] = useState('');
-  const [newTipDescription, setNewTipDescription] = useState('');
-  const [newTipPrice, setNewTipPrice] = useState('');
+  const ownStories = stories.filter((story) => story.userId === currentUser?.id);
 
-  // Donation Goal State
-  const [goals, setGoals] = useState([
-    { id: 1, title: "Nouveau jouet ! 🎁", description: "Aidez-moi à acheter un nouveau vibromasseur", target: 500, current: 287.50, isActive: true }
-  ]);
-  const [showAddGoalModal, setShowAddGoalModal] = useState(false);
-  const [newGoalTitle, setNewGoalTitle] = useState('');
-  const [newGoalDescription, setNewGoalDescription] = useState('');
-  const [newGoalTarget, setNewGoalTarget] = useState('');
+  if (!currentUser) {
+    return (
+      <SiteShell contentClassName="py-16">
+        <div className="mx-auto max-w-3xl px-4 text-center">
+          <div className="rounded-[2rem] border border-white/10 bg-white/5 p-10">
+            <h1 className="text-3xl font-bold">Connexion requise</h1>
+            <p className="mt-3 text-white/65">
+              Connecte-toi pour acceder au tableau de bord createur.
+            </p>
+            <Link
+              href="/connexion"
+              className="mt-6 inline-flex rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-6 py-3 font-semibold"
+            >
+              Se connecter
+            </Link>
+          </div>
+        </div>
+      </SiteShell>
+    );
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // TODO: Implement content upload logic
-    alert('Contenu en cours de publication ! (Demo)');
-  };
-
-  const addTipMenuItem = () => {
-    if (!newTipName || !newTipPrice) return;
-    const newItem = {
-      id: Date.now(),
-      name: newTipName,
-      description: newTipDescription,
-      price: parseFloat(newTipPrice),
-      isActive: true
-    };
-    setTipMenuItems([...tipMenuItems, newItem]);
-    setShowAddTipModal(false);
-    setNewTipName('');
-    setNewTipDescription('');
-    setNewTipPrice('');
-  };
-
-  const addGoal = () => {
-    if (!newGoalTitle || !newGoalTarget) return;
-    const newGoal = {
-      id: Date.now(),
-      title: newGoalTitle,
-      description: newGoalDescription,
-      target: parseFloat(newGoalTarget),
-      current: 0,
-      isActive: true
-    };
-    setGoals([...goals, newGoal]);
-    setShowAddGoalModal(false);
-    setNewGoalTitle('');
-    setNewGoalDescription('');
-    setNewGoalTarget('');
-  };
+  if (currentUser.role !== "CREATOR") {
+    return (
+      <SiteShell contentClassName="py-16">
+        <div className="mx-auto max-w-3xl px-4 text-center">
+          <div className="rounded-[2rem] border border-white/10 bg-white/5 p-10">
+            <h1 className="text-3xl font-bold">Acces reserve aux createurs</h1>
+            <p className="mt-3 text-white/65">
+              Seuls les comptes createurs peuvent lancer un live et poster des
+              stories 24h.
+            </p>
+            <Link
+              href="/inscription"
+              className="mt-6 inline-flex rounded-full border border-white/10 px-6 py-3 text-white/80 transition hover:border-white/30 hover:text-white"
+            >
+              Creer un compte createur
+            </Link>
+          </div>
+        </div>
+      </SiteShell>
+    );
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-md bg-[#050508]/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] animate-glow-blue"></div>
-              <span className="text-xl font-bold animate-glow-pink">PLSR</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="/live" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-1">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </a>
-              <a href="/" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition">
-                Accueil
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition">
-                Explorer
-              </a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex-1 py-12">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold mb-8">
-            <span className="animate-glow-pink">Tableau de bord</span> créateur
+    <SiteShell contentClassName="py-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+          <p className="text-sm uppercase tracking-[0.35em] text-[#ff006e]">
+            Tableau de bord createur
+          </p>
+          <h1 className="mt-3 text-4xl font-bold">
+            Bonjour {currentUser.displayName}
           </h1>
+          <p className="mt-3 max-w-2xl text-white/65">
+            Depuis ici tu peux lancer ton live en tant que createur et publier
+            des stories qui expirent au bout de 24h.
+          </p>
+          {feedback && (
+            <div className="mt-5 rounded-2xl border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm text-green-200">
+              {feedback}
+            </div>
+          )}
+        </div>
 
-          {/* Go Live Section */}
-          <div className="bg-gradient-to-r from-red-500/20 to-pink-500/20 border border-red-500/30 rounded-3xl p-8 mb-8">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                  <h2 className="text-2xl font-bold">Commencer un Live</h2>
-                </div>
-                <p className="text-white/70">
-                  Connectez avec vos fans en direct, interagissez et gagnez des tips !
+        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+          <section className="rounded-[2rem] border border-red-500/25 bg-red-500/10 p-8">
+            <div className="flex items-center gap-3">
+              <span className="h-3 w-3 rounded-full bg-red-500 animate-pulse" />
+              <h2 className="text-2xl font-bold">Lancer un live</h2>
+            </div>
+            <p className="mt-3 text-white/65">
+              Un live actif maximum par createur. En relancant un live, le
+              precedent est automatiquement ferme.
+            </p>
+
+            <div className="mt-6 space-y-4">
+              <input
+                type="text"
+                value={liveForm.title}
+                onChange={(event) =>
+                  setLiveForm({ ...liveForm, title: event.target.value })
+                }
+                placeholder="Titre du live"
+                className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[#ff006e]"
+              />
+              <input
+                type="text"
+                value={liveForm.category}
+                onChange={(event) =>
+                  setLiveForm({ ...liveForm, category: event.target.value })
+                }
+                placeholder="Categorie"
+                className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[#ff006e]"
+              />
+              <input
+                type="url"
+                value={liveForm.thumbnailUrl}
+                onChange={(event) =>
+                  setLiveForm({ ...liveForm, thumbnailUrl: event.target.value })
+                }
+                placeholder="URL de miniature (optionnel)"
+                className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[#ff006e]"
+              />
+              <div className="flex flex-wrap gap-4 text-sm text-white/75">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={liveForm.isHD}
+                    onChange={(event) =>
+                      setLiveForm({ ...liveForm, isHD: event.target.checked })
+                    }
+                    className="accent-[#ff006e]"
+                  />
+                  HD
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={liveForm.isPremium}
+                    onChange={(event) =>
+                      setLiveForm({
+                        ...liveForm,
+                        isPremium: event.target.checked,
+                      })
+                    }
+                    className="accent-[#ff006e]"
+                  />
+                  Premium
+                </label>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!liveForm.title.trim()) {
+                      setFeedback("Ajoute un titre avant de lancer le live.");
+                      return;
+                    }
+
+                    const stream = launchLive({
+                      userId: currentUser.id,
+                      title: liveForm.title,
+                      category: liveForm.category,
+                      thumbnailUrl: liveForm.thumbnailUrl,
+                      isHD: liveForm.isHD,
+                      isPremium: liveForm.isPremium,
+                    });
+
+                    setFeedback("Le live a bien ete lance.");
+                    setLiveForm({
+                      title: stream.title,
+                      category: stream.category,
+                      thumbnailUrl: stream.thumbnailUrl,
+                      isHD: stream.isHD,
+                      isPremium: stream.isPremium,
+                    });
+                  }}
+                  className="rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-6 py-3 font-semibold"
+                >
+                  Go live
+                </button>
+                {activeStream && (
+                  <>
+                    <Link
+                      href={`/live/${activeStream.id}`}
+                      className="rounded-full border border-white/10 px-6 py-3 text-white/80 transition hover:border-white/30 hover:text-white"
+                    >
+                      Voir le live
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        endLive(activeStream.id, currentUser.id);
+                        setFeedback("Le live actif a ete ferme.");
+                      }}
+                      className="rounded-full border border-red-500/30 px-6 py-3 text-red-200 transition hover:bg-red-500/10"
+                    >
+                      Arreter le live
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+            <h2 className="text-2xl font-bold">Poster une story 24h</h2>
+            <p className="mt-3 text-white/65">
+              Ta story est visible immediatement puis disparait
+              automatiquement 24h apres sa publication.
+            </p>
+
+            <div className="mt-6 space-y-4">
+              <textarea
+                value={storyForm.caption}
+                onChange={(event) =>
+                  setStoryForm({ ...storyForm, caption: event.target.value })
+                }
+                placeholder="Que veux-tu partager aujourd'hui ?"
+                className="h-32 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[#ff006e]"
+              />
+              <input
+                type="url"
+                value={storyForm.imageUrl}
+                onChange={(event) =>
+                  setStoryForm({ ...storyForm, imageUrl: event.target.value })
+                }
+                placeholder="URL d'image optionnelle"
+                className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 outline-none transition focus:border-[#ff006e]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!storyForm.caption.trim()) {
+                    setFeedback("Ajoute un texte avant de publier la story.");
+                    return;
+                  }
+
+                  postStory({
+                    userId: currentUser.id,
+                    caption: storyForm.caption,
+                    imageUrl: storyForm.imageUrl,
+                  });
+
+                  setStoryForm({ caption: "", imageUrl: "" });
+                  setFeedback("La story a bien ete publiee pour 24h.");
+                }}
+                className="rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-6 py-3 font-semibold"
+              >
+                Publier la story
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <StoryRail
+            title="Mes stories actives"
+            emptyLabel="Aucune story active. Poste-en une depuis le formulaire."
+            stories={ownStories}
+          />
+
+          <section className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+            <h2 className="text-2xl font-bold">Resume createur</h2>
+            <div className="mt-6 space-y-4">
+              <div className="rounded-2xl bg-black/20 p-4">
+                <p className="text-sm text-white/50">Stories actives</p>
+                <p className="mt-1 text-3xl font-bold">{ownStories.length}</p>
+              </div>
+              <div className="rounded-2xl bg-black/20 p-4">
+                <p className="text-sm text-white/50">Statut live</p>
+                <p className="mt-1 text-3xl font-bold">
+                  {activeStream ? "En direct" : "Hors ligne"}
                 </p>
               </div>
-              <button className="bg-gradient-to-r from-red-500 to-pink-500 px-8 py-4 rounded-xl text-lg font-bold shadow-lg shadow-red-500/30 hover:shadow-red-500/50 transition-all flex items-center gap-2">
-                <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-                📹 Go Live
-              </button>
-            </div>
-          </div>
-
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Stats Cards */}
-            <div className="lg:col-span-3 grid md:grid-cols-5 gap-4 mb-8">
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-[#ff006e]">€1,234.56</div>
-                <div className="text-white/60 text-sm">Revenus ce mois</div>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-green-400">€892.50</div>
-                <div className="text-white/60 text-sm">Tips ce mois</div>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <div className="text-3xl font-bold">156</div>
-                <div className="text-white/60 text-sm">Ventes totales</div>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <div className="text-3xl font-bold">44</div>
-                <div className="text-white/60 text-sm">Contenus publiés</div>
-              </div>
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-green-400">12</div>
-                <div className="text-white/60 text-sm">Heures de live</div>
-              </div>
-            </div>
-
-            {/* Tabs */}
-            <div className="lg:col-span-3 flex gap-2 mb-6">
-              {[
-                { id: 'content', label: '📦 Contenu', color: 'from-[#ff006e] to-[#8338ec]' },
-                { id: 'tip-menu', label: '💝 Menu Tips', color: 'from-[#00f5ff] to-[#3a86ff]' },
-                { id: 'goals', label: '🎯 Donation Goals', color: 'from-[#ffbe0b] to-[#ff006e]' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-6 py-3 rounded-xl font-semibold transition-all ${
-                    activeTab === tab.id
-                      ? `bg-gradient-to-r ${tab.color} shadow-lg`
-                      : 'bg-white/5 border border-white/10 hover:border-white/30'
-                  }`}
+              <div className="rounded-2xl bg-black/20 p-4">
+                <p className="text-sm text-white/50">Profil public</p>
+                <Link
+                  href={`/${currentUser.username}`}
+                  className="mt-2 inline-flex rounded-full border border-white/10 px-4 py-2 text-sm text-white/80 transition hover:border-white/30 hover:text-white"
                 >
-                  {tab.label}
-                </button>
-              ))}
+                  Voir mon profil
+                </Link>
+              </div>
             </div>
-
-            {/* Tab Content */}
-            {activeTab === 'content' && (
-              <div className="lg:col-span-3">
-                <div className="bg-white/5 border border-white/10 rounded-3xl p-8">
-                  <h2 className="text-2xl font-bold mb-6">Publier un nouveau contenu</h2>
-                  
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Content Type */}
-                    <div>
-                      <label className="block text-sm font-medium mb-3">Type de contenu</label>
-                      <div className="flex gap-4">
-                        {[
-                          { value: 'PHOTO', label: '📷 Photo', color: 'from-[#ff006e] to-[#8338ec]' },
-                          { value: 'VIDEO', label: '🎬 Vidéo', color: 'from-[#00f5ff] to-[#3a86ff]' },
-                          { value: 'PACK', label: '📦 Pack', color: 'from-[#ffbe0b] to-[#ff006e]' }
-                        ].map((type) => (
-                          <button
-                            key={type.value}
-                            type="button"
-                            onClick={() => setContentType(type.value as any)}
-                            className={`flex-1 py-3 px-4 rounded-xl font-semibold transition-all ${
-                              contentType === type.value
-                                ? `bg-gradient-to-r ${type.color} shadow-lg`
-                                : 'bg-white/5 border border-white/10 hover:border-white/30'
-                            }`}
-                          >
-                            {type.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Title */}
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Titre</label>
-                      <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none transition-colors"
-                        placeholder="Ex: Ma nouvelle photo shoot"
-                        required
-                      />
-                    </div>
-
-                    {/* Description */}
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Description</label>
-                      <textarea
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none transition-colors h-32 resize-none"
-                        placeholder="Décris ton contenu..."
-                      />
-                    </div>
-
-                    {/* Price & Free Toggle */}
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Prix (€)</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          disabled={isFree}
-                          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none transition-colors disabled:opacity-50"
-                          placeholder="4.99"
-                        />
-                      </div>
-                      <div className="flex items-end">
-                        <label className="flex items-center gap-3 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={isFree}
-                            onChange={(e) => {
-                              setIsFree(e.target.checked);
-                              if (e.target.checked) setPrice('0');
-                            }}
-                            className="w-5 h-5 rounded accent-[#ff006e]"
-                          />
-                          <span className="text-sm">Contenu gratuit</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Thumbnail Upload */}
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Miniature</label>
-                      <div className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center hover:border-[#ff006e]/50 transition-colors">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => setThumbnail(e.target.files?.[0] || null)}
-                          className="hidden"
-                          id="thumbnail"
-                        />
-                        <label htmlFor="thumbnail" className="cursor-pointer">
-                          {thumbnail ? (
-                            <div>
-                              <div className="text-green-400 mb-2">✅ {thumbnail.name}</div>
-                              <span className="text-sm text-white/60">Cliquez pour changer</span>
-                            </div>
-                          ) : (
-                            <div>
-                              <div className="text-4xl mb-2">🖼️</div>
-                              <div className="text-sm text-white/60">Cliquez pour télécharger une image</div>
-                            </div>
-                          )}
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* File Upload */}
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Fichier principal</label>
-                      <div className="border-2 border-dashed border-white/20 rounded-xl p-8 text-center hover:border-[#ff006e]/50 transition-colors">
-                        <input
-                          type="file"
-                          accept={contentType === 'VIDEO' ? 'video/*' : 'image/*,application/zip'}
-                          onChange={(e) => setFile(e.target.files?.[0] || null)}
-                          className="hidden"
-                          id="file"
-                          required
-                        />
-                        <label htmlFor="file" className="cursor-pointer">
-                          {file ? (
-                            <div>
-                              <div className="text-green-400 mb-2">✅ {file.name}</div>
-                              <span className="text-sm text-white/60">Cliquez pour changer</span>
-                            </div>
-                          ) : (
-                            <div>
-                              <div className="text-4xl mb-2">📁</div>
-                              <div className="text-sm text-white/60">
-                                {contentType === 'VIDEO' ? 'Téléchargez votre vidéo' : 
-                                 contentType === 'PACK' ? 'Téléchargez votre fichier ZIP' : 
-                                 'Téléchargez votre image'}
-                              </div>
-                            </div>
-                          )}
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Submit Button */}
-                    <button
-                      type="submit"
-                      className="w-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] py-4 rounded-xl text-lg font-semibold shadow-lg shadow-[#ff006e]/30 hover:shadow-[#ff006e]/50 transition-all hover:scale-[1.02]"
-                    >
-                      Publier le contenu
-                    </button>
-                  </form>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'tip-menu' && (
-              <div className="lg:col-span-3">
-                <div className="bg-white/5 border border-white/10 rounded-3xl p-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-bold">Menu de Tips</h2>
-                    <button
-                      onClick={() => setShowAddTipModal(true)}
-                      className="bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-6 py-3 rounded-xl font-semibold shadow-lg"
-                    >
-                      + Ajouter un Tip
-                    </button>
-                  </div>
-
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {tipMenuItems.map((item) => (
-                      <div key={item.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
-                        <div className="flex items-start justify-between mb-3">
-                          <h4 className="font-bold">{item.name}</h4>
-                          <div className="text-lg font-bold text-[#ff006e]">€{item.price.toFixed(2)}</div>
-                        </div>
-                        <p className="text-sm text-white/60 mb-4">{item.description}</p>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => {
-                              setTipMenuItems(tipMenuItems.map(i => 
-                                i.id === item.id ? { ...i, isActive: !i.isActive } : i
-                              ));
-                            }}
-                            className={`flex-1 py-2 rounded-lg text-sm font-semibold ${
-                              item.isActive ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-white/60'
-                            }`}
-                          >
-                            {item.isActive ? '✅ Actif' : '⏸️ Inactif'}
-                          </button>
-                          <button
-                            onClick={() => {
-                              setTipMenuItems(tipMenuItems.filter(i => i.id !== item.id));
-                            }}
-                            className="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm font-semibold hover:bg-red-500/30"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'goals' && (
-              <div className="lg:col-span-3">
-                <div className="bg-white/5 border border-white/10 rounded-3xl p-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-bold">Donation Goals</h2>
-                    <button
-                      onClick={() => setShowAddGoalModal(true)}
-                      className="bg-gradient-to-r from-[#ffbe0b] to-[#ff006e] px-6 py-3 rounded-xl font-semibold shadow-lg"
-                    >
-                      + Nouveau Goal
-                    </button>
-                  </div>
-
-                  <div className="space-y-6">
-                    {goals.map((goal) => {
-                      const percentage = (goal.current / goal.target) * 100;
-                      return (
-                        <div key={goal.id} className="bg-white/5 border border-white/10 rounded-xl p-6">
-                          <div className="flex items-start justify-between mb-4">
-                            <div>
-                              <h4 className="font-bold text-lg">{goal.title}</h4>
-                              <p className="text-sm text-white/60">{goal.description}</p>
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => {
-                                  setGoals(goals.map(g => 
-                                    g.id === goal.id ? { ...g, isActive: !g.isActive } : g
-                                  ));
-                                }}
-                                className={`px-4 py-2 rounded-lg text-sm font-semibold ${
-                                  goal.isActive ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-white/60'
-                                }`}
-                              >
-                                {goal.isActive ? '✅ Actif' : '⏸️ Inactif'}
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setGoals(goals.filter(g => g.id !== goal.id));
-                                }}
-                                className="px-4 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm font-semibold hover:bg-red-500/30"
-                              >
-                                🗑️
-                              </button>
-                            </div>
-                          </div>
-                          <div className="mb-2">
-                            <div className="flex justify-between text-sm mb-1">
-                              <span className="text-white/60">€{goal.current.toFixed(2)}</span>
-                              <span className="font-bold text-[#ff006e]">€{goal.target.toFixed(2)}</span>
-                            </div>
-                            <div className="h-3 bg-white/10 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-gradient-to-r from-[#ff006e] to-[#ffbe0b] transition-all"
-                                style={{ width: `${Math.min(percentage, 100)}%` }}
-                              ></div>
-                            </div>
-                            <div className="text-right text-xs text-white/50 mt-1">
-                              {percentage.toFixed(0)}% complété
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          </section>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec]"></div>
-              <span className="font-bold">PLSR</span>
-            </div>
-            <div className="text-white/50 text-sm">
-              Palais Du plaisir
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Add Tip Menu Modal */}
-      {showAddTipModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-[#12121a] border border-white/10 rounded-2xl p-6 max-w-md w-full">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold">Ajouter au Menu de Tips</h3>
-              <button
-                onClick={() => setShowAddTipModal(false)}
-                className="text-white/60 hover:text-white text-2xl"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Nom</label>
-                <input
-                  type="text"
-                  value={newTipName}
-                  onChange={(e) => setNewTipName(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none"
-                  placeholder="Ex: Danse 💃"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
-                <textarea
-                  value={newTipDescription}
-                  onChange={(e) => setNewTipDescription(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none resize-none h-24"
-                  placeholder="Décris ce que tu fais pour ce tip..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Prix (€)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="1"
-                  value={newTipPrice}
-                  onChange={(e) => setNewTipPrice(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none text-lg"
-                  placeholder="5.00"
-                />
-              </div>
-
-              <button
-                onClick={addTipMenuItem}
-                disabled={!newTipName || !newTipPrice}
-                className="w-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] py-4 rounded-xl font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                ✅ Ajouter au Menu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Goal Modal */}
-      {showAddGoalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-[#12121a] border border-white/10 rounded-2xl p-6 max-w-md w-full">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold">Nouveau Donation Goal</h3>
-              <button
-                onClick={() => setShowAddGoalModal(false)}
-                className="text-white/60 hover:text-white text-2xl"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Titre</label>
-                <input
-                  type="text"
-                  value={newGoalTitle}
-                  onChange={(e) => setNewGoalTitle(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none"
-                  placeholder="Ex: Nouveau jouet ! 🎁"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
-                <textarea
-                  value={newGoalDescription}
-                  onChange={(e) => setNewGoalDescription(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none resize-none h-24"
-                  placeholder="Décris ce pour quoi tu collectes l'argent..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Objectif (€)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="1"
-                  value={newGoalTarget}
-                  onChange={(e) => setNewGoalTarget(e.target.value)}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:border-[#ff006e] outline-none text-lg"
-                  placeholder="500.00"
-                />
-              </div>
-
-              <button
-                onClick={addGoal}
-                disabled={!newGoalTitle || !newGoalTarget}
-                className="w-full bg-gradient-to-r from-[#ffbe0b] to-[#ff006e] py-4 rounded-xl font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                ✅ Créer le Goal
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      </div>
+    </SiteShell>
   );
 }

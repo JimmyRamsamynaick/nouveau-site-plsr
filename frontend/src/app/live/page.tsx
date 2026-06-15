@@ -1,161 +1,111 @@
+'use client';
+
+import Link from "next/link";
+import { SiteShell } from "@/components/site-shell";
+import { useDemoApp } from "@/hooks/use-demo-app";
+
 export default function LivePage() {
-  const liveStreams: any[] = [];
+  const { currentUser, liveStreams, users } = useDemoApp();
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-md bg-[#050508]/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] animate-glow-blue"></div>
-              <span className="text-xl font-bold animate-glow-pink">PLSR</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="/live" className="px-4 py-2 rounded-full text-sm font-medium text-white transition flex items-center gap-1 bg-white/10">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                🔍 Découvrir
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                👑 Top créateurs
-              </a>
-              <a href="/connexion" className="neon-button px-4 py-2 rounded-full text-sm font-medium text-white">
-                Connexion
-              </a>
-              <a href="/inscription" className="bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-4 py-2 rounded-full text-sm font-medium text-white shadow-lg shadow-[#ff006e]/30">
-                S'inscrire
-              </a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex-1 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-8">
-            <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-            <h1 className="text-3xl font-bold">
-              <span className="text-red-500">LIVE</span> Streams
-            </h1>
-            <span className="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-sm font-medium">
-              {liveStreams.length} en direct
-            </span>
-          </div>
-
-          {/* Categories */}
-          <div className="flex gap-3 mb-8 overflow-x-auto pb-2">
-            <button className="px-4 py-2 bg-gradient-to-r from-[#ff006e] to-[#8338ec] rounded-full text-sm font-medium whitespace-nowrap">
-              Tous
-            </button>
-            <button className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm font-medium hover:border-white/30 transition whitespace-nowrap">
-              Femmes
-            </button>
-            <button className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm font-medium hover:border-white/30 transition whitespace-nowrap">
-              Hommes
-            </button>
-            <button className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm font-medium hover:border-white/30 transition whitespace-nowrap">
-              Couples
-            </button>
-            <button className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm font-medium hover:border-white/30 transition whitespace-nowrap">
-              Trans
-            </button>
-            <button className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-sm font-medium hover:border-white/30 transition whitespace-nowrap">
-              Nouveaux
-            </button>
-          </div>
-
-          {/* Live Stream Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {liveStreams.map((stream) => (
-              <div key={stream.id} className="group cursor-pointer">
-                {/* Thumbnail */}
-                <div className="relative aspect-video rounded-2xl overflow-hidden mb-3">
-                  <img
-                    src={stream.thumbnail}
-                    alt={stream.streamerName}
-                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#050508] to-transparent"></div>
-                  
-                  {/* Live Badge */}
-                  <div className="absolute top-3 left-3 flex items-center gap-2">
-                    <div className="flex items-center gap-1 px-2 py-1 bg-red-500 rounded-md">
-                      <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-                      <span className="text-xs font-bold">LIVE</span>
-                    </div>
-                    {stream.isHD && (
-                      <span className="px-2 py-1 bg-green-500 rounded-md text-xs font-bold">
-                        HD
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Premium Badge */}
-                  {stream.isPremium && (
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-1 bg-gradient-to-r from-[#ff006e] to-[#ffbe0b] rounded-md text-xs font-bold">
-                        👑 PREMIUM
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Viewers Count */}
-                  <div className="absolute bottom-3 left-3 flex items-center gap-1 px-2 py-1 bg-black/70 rounded-md">
-                    <span className="text-red-400">👁</span>
-                    <span className="text-xs font-medium">{stream.viewers.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                {/* Streamer Info */}
-                <div className="flex items-center gap-3">
-                  <div className="relative">
-                    <img
-                      src={stream.avatar}
-                      alt={stream.streamerName}
-                      className="w-12 h-12 rounded-full object-cover border-2 border-white/20"
-                    />
-                    <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 rounded-full border-2 border-[#050508]"></div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-sm truncate">{stream.streamerName}</h3>
-                    <p className="text-xs text-white/60">{stream.category}</p>
-                  </div>
-                </div>
+    <SiteShell contentClassName="py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div className="flex items-center gap-3">
+                <div className="h-3 w-3 rounded-full bg-red-500 animate-pulse" />
+                <h1 className="text-4xl font-bold">Lives en direct</h1>
               </div>
-            ))}
-          </div>
-
-          {/* Empty State if no streams */}
-          {liveStreams.length === 0 && (
-            <div className="text-center py-20">
-              <div className="text-6xl mb-4">📹</div>
-              <h2 className="text-2xl font-bold mb-2">Aucun live pour le moment</h2>
-              <p className="text-white/60 max-w-md mx-auto">
-                Revenez plus tard pour découvrir les lives en direct !
+              <p className="mt-3 text-white/65">
+                {liveStreams.length} live actif. Les createurs connectes peuvent
+                lancer leur live depuis le tableau de bord.
               </p>
             </div>
-          )}
-        </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec]"></div>
-              <span className="font-bold">PLSR</span>
-            </div>
-            <div className="text-white/50 text-sm">
-              Palais Du plaisir
-            </div>
+            {currentUser?.role === "CREATOR" && (
+              <Link
+                href="/creator/dashboard"
+                className="inline-flex rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-6 py-3 font-semibold"
+              >
+                Lancer mon live
+              </Link>
+            )}
           </div>
         </div>
-      </footer>
-    </div>
+
+        {liveStreams.length === 0 ? (
+          <div className="mt-8 rounded-[2rem] border border-white/10 bg-white/5 py-20 text-center">
+            <div className="text-5xl">?</div>
+            <h2 className="mt-4 text-2xl font-bold">Aucun live en cours</h2>
+            <p className="mt-2 text-white/60">
+              Les prochains lives apparaitront ici automatiquement.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {liveStreams.map((stream) => {
+              const streamer = users.find((user) => user.id === stream.streamerId);
+
+              if (!streamer) {
+                return null;
+              }
+
+              return (
+                <Link
+                  key={stream.id}
+                  href={`/live/${stream.id}`}
+                  className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 transition hover:border-[#ff006e]/40"
+                >
+                  <div className="relative aspect-video overflow-hidden">
+                    <img
+                      src={stream.thumbnailUrl}
+                      alt={stream.title}
+                      className="h-full w-full object-cover transition group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                    <div className="absolute left-4 top-4 flex items-center gap-2">
+                      <span className="flex items-center gap-1 rounded-lg bg-red-500 px-2 py-1 text-xs font-bold">
+                        <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                        LIVE
+                      </span>
+                      {stream.isHD && (
+                        <span className="rounded-lg bg-emerald-500 px-2 py-1 text-xs font-bold">
+                          HD
+                        </span>
+                      )}
+                    </div>
+                    {stream.isPremium && (
+                      <span className="absolute right-4 top-4 rounded-lg bg-gradient-to-r from-[#ff006e] to-[#ffbe0b] px-2 py-1 text-xs font-bold">
+                        Premium
+                      </span>
+                    )}
+                    <div className="absolute bottom-4 left-4 rounded-lg bg-black/70 px-3 py-1 text-sm">
+                      {stream.viewers.toLocaleString("fr-FR")} spectateurs
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 p-5">
+                    <img
+                      src={streamer.avatarUrl}
+                      alt={streamer.displayName}
+                      className="h-12 w-12 rounded-full border border-white/10"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-bold">
+                        {stream.title}
+                      </h2>
+                      <p className="text-sm text-white/55">
+                        {streamer.displayName} · {stream.category}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </SiteShell>
   );
 }

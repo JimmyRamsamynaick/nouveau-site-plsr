@@ -1,75 +1,115 @@
+'use client';
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { SiteShell } from "@/components/site-shell";
+import { StoryRail } from "@/components/story-rail";
+import { useDemoApp } from "@/hooks/use-demo-app";
+
 export default function ExplorePage() {
-  const profiles: any[] = []; // No profiles visible currently
+  const searchParams = useSearchParams();
+  const query = searchParams.get("search")?.trim().toLowerCase() ?? "";
+  const { creators, stories } = useDemoApp();
+
+  const filteredCreators = creators.filter((creator) =>
+    [creator.username, creator.displayName, creator.category, creator.bio]
+      .join(" ")
+      .toLowerCase()
+      .includes(query),
+  );
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-md bg-[#050508]/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] animate-glow-blue"></div>
-              <span className="text-xl font-bold animate-glow-pink">PLSR</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <a href="/live" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-1">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                🔍 Découvrir
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-2">
-                👑 Top créateurs
-              </a>
-              <a href="/connexion" className="neon-button px-4 py-2 rounded-full text-sm font-medium text-white">
-                Connexion
-              </a>
-              <a href="/inscription" className="bg-gradient-to-r from-[#ff006e] to-[#8338ec] px-4 py-2 rounded-full text-sm font-medium text-white shadow-lg shadow-[#ff006e]/30">
-                S'inscrire
-              </a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex-1 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold mb-8">
-            <span className="animate-glow-pink">Découvrir</span> les créateurs
-          </h1>
-          
-          {/* Empty State */}
-          {profiles.length === 0 ? (
-            <div className="text-center py-20">
-              <div className="text-6xl mb-4">✨</div>
-              <h2 className="text-2xl font-bold mb-2">Aucun créateur pour le moment</h2>
-              <p className="text-white/60 max-w-md mx-auto">
-                Revenez bientôt pour découvrir nos créateurs !
-              </p>
-            </div>
-          ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Profiles will be shown here when available */}
+    <SiteShell contentClassName="py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="rounded-[2rem] border border-white/10 bg-white/5 p-8">
+          <p className="text-sm uppercase tracking-[0.35em] text-[#ff006e]">
+            Explorer
+          </p>
+          <h1 className="mt-3 text-4xl font-bold">Trouver un createur</h1>
+          <p className="mt-3 max-w-2xl text-white/65">
+            Utilise la loupe dans le header pour chercher un utilisateur, puis
+            retrouve ici les createurs, leurs stories actives et leurs lives.
+          </p>
+          {query && (
+            <div className="mt-5 inline-flex rounded-full border border-white/10 bg-black/20 px-4 py-2 text-sm text-white/75">
+              Resultats pour : {query}
             </div>
           )}
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec]"></div>
-              <span className="font-bold">PLSR</span>
-            </div>
-            <div className="text-white/50 text-sm">
-              Palais Du plaisir
-            </div>
+        <StoryRail
+          title="Stories des createurs"
+          stories={stories.filter((story) =>
+            creators.some((creator) => creator.id === story.userId),
+          )}
+        />
+
+        {filteredCreators.length === 0 ? (
+          <div className="rounded-[2rem] border border-white/10 bg-white/5 py-20 text-center">
+            <div className="text-5xl">?</div>
+            <h2 className="mt-4 text-2xl font-bold">Aucun profil trouve</h2>
+            <p className="mt-2 text-white/60">
+              Essaie un autre pseudo ou cree un compte createur pour apparaitre
+              ici.
+            </p>
           </div>
-        </div>
-      </footer>
-    </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {filteredCreators.map((creator) => {
+              const creatorStories = stories.filter(
+                (story) => story.userId === creator.id,
+              );
+
+              return (
+                <Link
+                  key={creator.id}
+                  href={`/${creator.username}`}
+                  className="group overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 transition hover:border-[#ff006e]/40"
+                >
+                  <img
+                    src={creator.coverUrl}
+                    alt={creator.displayName}
+                    className="h-44 w-full object-cover transition group-hover:scale-105"
+                  />
+                  <div className="p-6">
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={creator.avatarUrl}
+                        alt={creator.displayName}
+                        className="h-16 w-16 rounded-full border-2 border-[#ff006e]"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-xl font-bold">
+                            {creator.displayName}
+                          </h2>
+                          {creator.isPremium && (
+                            <span className="rounded-full bg-gradient-to-r from-[#ff006e] to-[#ffbe0b] px-2 py-1 text-[11px] font-semibold">
+                              Premium
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-white/50">
+                          @{creator.username} · {creator.category}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 line-clamp-3 text-white/65">
+                      {creator.bio}
+                    </p>
+
+                    <div className="mt-5 flex items-center justify-between text-sm text-white/55">
+                      <span>{creatorStories.length} story active</span>
+                      <span>{creator.age} ans</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </SiteShell>
   );
 }

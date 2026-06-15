@@ -1,78 +1,76 @@
 'use client';
 
-import { useState } from 'react';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { SiteShell } from "@/components/site-shell";
+import { useDemoApp } from "@/hooks/use-demo-app";
 
 export default function SignUpPage() {
+  const router = useRouter();
+  const { register } = useDemoApp();
   const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-    role: 'CLIENT' as 'CLIENT' | 'CREATOR'
+    username: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    role: "CLIENT" as "CLIENT" | "CREATOR",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setErrorMessage("");
+
     if (formData.password !== formData.confirmPassword) {
-      alert('Les mots de passe ne correspondent pas');
+      setErrorMessage("Les mots de passe ne correspondent pas.");
       return;
     }
 
     setIsLoading(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      console.log('Sign up data:', formData);
-      alert('Inscription réussie ! Redirection...');
+
+    try {
+      const user = register({
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        role: formData.role,
+      });
+
+      window.setTimeout(() => {
+        router.push(user.role === "CREATOR" ? "/creator/dashboard" : "/");
+      }, 250);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Impossible de creer le compte.",
+      );
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Navigation */}
-      <nav className="border-b border-white/10 backdrop-blur-md bg-[#050508]/80 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <a href="/" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec] animate-glow-blue"></div>
-              <span className="text-xl font-bold animate-glow-pink">PLSR</span>
-            </a>
-            <div className="flex items-center gap-4">
-              <a href="/live" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition flex items-center gap-1">
-                <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </a>
-              <a href="/explore" className="px-4 py-2 rounded-full text-sm font-medium text-white/80 hover:text-white transition">
-                Découvrir
-              </a>
-              <a href="/connexion" className="neon-button px-4 py-2 rounded-full text-sm font-medium text-white">
-                Connexion
-              </a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      <main className="flex-1 py-12 flex items-center justify-center">
+    <SiteShell contentClassName="py-12 flex items-center justify-center">
+      <div className="w-full">
         <div className="max-w-md w-full mx-4">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold mb-2">Rejoins la communauté</h1>
-            <p className="text-white/60">Crée ton compte gratuitement</p>
+            <p className="text-white/60">
+              Cree un compte, poste des stories et lance un live si tu es
+              createur.
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-8">
-            {/* Role Selection */}
             <div className="mb-6">
               <label className="block text-sm font-medium mb-3">Je suis...</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, role: 'CLIENT' })}
+                  onClick={() => setFormData({ ...formData, role: "CLIENT" })}
                   className={`py-3 px-4 rounded-xl font-medium transition-all ${
-                    formData.role === 'CLIENT'
+                    formData.role === "CLIENT"
                       ? 'bg-gradient-to-r from-[#ff006e] to-[#8338ec]'
                       : 'bg-white/5 border border-white/10 hover:border-white/30'
                   }`}
@@ -81,9 +79,9 @@ export default function SignUpPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, role: 'CREATOR' })}
+                  onClick={() => setFormData({ ...formData, role: "CREATOR" })}
                   className={`py-3 px-4 rounded-xl font-medium transition-all ${
-                    formData.role === 'CREATOR'
+                    formData.role === "CREATOR"
                       ? 'bg-gradient-to-r from-[#ff006e] to-[#8338ec]'
                       : 'bg-white/5 border border-white/10 hover:border-white/30'
                   }`}
@@ -93,9 +91,8 @@ export default function SignUpPage() {
               </div>
             </div>
 
-            {/* Username */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">Nom d'utilisateur</label>
+              <label className="block text-sm font-medium mb-2">Nom d&apos;utilisateur</label>
               <input
                 type="text"
                 required
@@ -106,7 +103,6 @@ export default function SignUpPage() {
               />
             </div>
 
-            {/* Email */}
             <div className="mb-4">
               <label className="block text-sm font-medium mb-2">Email</label>
               <input
@@ -119,7 +115,6 @@ export default function SignUpPage() {
               />
             </div>
 
-            {/* Password */}
             <div className="mb-4">
               <label className="block text-sm font-medium mb-2">Mot de passe</label>
               <input
@@ -133,7 +128,6 @@ export default function SignUpPage() {
               />
             </div>
 
-            {/* Confirm Password */}
             <div className="mb-6">
               <label className="block text-sm font-medium mb-2">Confirmer le mot de passe</label>
               <input
@@ -147,6 +141,12 @@ export default function SignUpPage() {
               />
             </div>
 
+            {errorMessage && (
+              <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                {errorMessage}
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={isLoading}
@@ -156,29 +156,21 @@ export default function SignUpPage() {
             </button>
 
             <div className="mt-6 text-center text-sm text-white/60">
-              Déjà un compte ?{' '}
-              <a href="/connexion" className="text-[#ff006e] hover:underline">
+              Deja un compte ?{" "}
+              <Link href="/connexion" className="text-[#ff006e] hover:underline">
                 Se connecter
-              </a>
+              </Link>
             </div>
           </form>
-        </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-[#ff006e] to-[#8338ec]"></div>
-              <span className="font-bold">PLSR</span>
-            </div>
-            <div className="text-white/50 text-sm">
-              Palais Du plaisir
-            </div>
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-5 text-sm text-white/65">
+            <p>
+              Les comptes createurs ont acces au tableau de bord, au lancement
+              de live et a la publication de stories de 24h.
+            </p>
           </div>
         </div>
-      </footer>
-    </div>
+      </div>
+    </SiteShell>
   );
 }
